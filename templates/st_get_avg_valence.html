@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Segment Tree — Spotify</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+<body>
+    <h1>VALENCE</h1>
+
+    {% if msg %}
+        <p><b>Уведомление:</b> {{ msg }}</p>
+        <hr>
+    {% endif %}
+
+    <h2>Средняя позитивность</h2>
+
+    <form action="/segment/analytics/avg-valence" method="get">
+        <p>
+            <label for="min_a">От:</label><br>
+            <input type="number" id="min_a" name="min_acousticness" step="0.01" min="0" max="1" value="{{ min if min is defined else 0.0 }}" required>
+        </p>
+
+        <p>
+            <label for="max_a">До:</label><br>
+            <input type="number" id="max_a" name="max_acousticness" step="0.01" min="0" max="1" value="{{ max if max is defined else 1.0 }}" required>
+        </p>
+
+        <button type="submit">Поиск</button>
+    </form>
+
+    {% if avg_valence is defined %}
+        <p><b>Результат (от {{ min }} до {{ max }}):</b> {{ avg_valence }}</p>
+    {% endif %}
+
+    <hr>
+
+    <h2>Обновить позитивность трека</h2>
+
+    <form action="/segment/tracks/valence/update" method="post">
+        <p>
+            <label for="tid">ID трека:</label><br>
+            <input type="text" id="tid" name="track_id" required>
+        </p>
+
+        <p>
+            <label for="new_v">Новое значение (0.0 — 1.0):</label><br>
+            <input type="number" id="new_v" name="new_value" step="0.01" min="0" max="1" required>
+        </p>
+
+        <button type="submit">Обновить</button>
+    </form>
+
+    <hr>
+
+    <h2>Сброс кэша</h2>
+
+    <form action="/segment/cache/clear" method="post">
+        <button type="submit">Очистить кэш</button>
+    </form>
+
+</body>
+</html>

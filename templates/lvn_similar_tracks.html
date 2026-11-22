@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Похожие треки</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+<body>
+    <h1>LOUVAIN</h1>
+    <h2>Поиск похожих треков</h2>
+
+    <form action="/louvain/similar_tracks" method="get">
+        <p>
+            <label for="tid">ID трека:</label><br>
+            <input type="text" id="tid" name="track_id" value="{{ track_id }}" required>
+        </p>
+
+        <button type="submit">Найти похожие</button>
+    </form>
+
+    {% if tracks %}
+        <hr>
+        <h3>Найденные похожие треки:</h3>
+        <ul>
+            {% for track in tracks %}
+                <li>{{ track | join(" | ") }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+</body>
+</html>
