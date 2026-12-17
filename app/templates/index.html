@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Spotify Analytics</h1>
+<hr style="border: none; border-top: 1px solid #333; margin: 28px 0;">
+
+<h2>Общая аналитика датасета</h2>
+<p class="muted">Среднее количество уникальных жанров на одного исполнителя по 1000 бутстреп-выборкам.</p>
+
+<div class="grid">
+  <div class="card">
+    <div class="muted">Уникальных артистов</div>
+    <h2>{{ stats.total_artists }}</h2>
+  </div>
+
+  <div class="card">
+    <div class="muted">Среднее число жанров</div>
+    <h2>{{ stats.mean }}</h2>
+    <div class="muted">Медиана: {{ stats.median }} | Макс: {{ stats.max_genres }}</div>
+  </div>
+
+  <div class="card">
+    <div class="muted">95% доверительный интервал</div>
+    <h2>[{{ stats.low }}; {{ stats.high }}]</h2>
+    <div class="muted">2.5% – 97.5% перцентили</div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));">
+  <div class="card">
+    <h3>Разброс среднего числа жанров на артиста</h3>
+    <div style="display: flex; align-items: flex-end; gap: 8px; height: 180px; padding-top: 24px;">
+      {% for bar in histogram %}
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end;">
+          <span class="muted" style="font-size: 11px; margin-bottom: 4px;">{{ bar.count }}</span>
+          <div style="width: 100%; background: #1db954; border-radius: 4px 4px 0 0; height: {{ bar.height_pct }}%;"></div>
+          <span class="muted" style="font-size: 11px; margin-top: 6px; writing-mode: vertical-rl; transform: rotate(180deg);">{{ bar.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Доля артистов по числу жанров</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Жанров</th>
+          <th>Доля</th>
+          <th>Шкала</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in genre_buckets %}
+        <tr>
+          <td>{{ item.label }}</td>
+          <td><strong>{{ item.percent }}%</strong></td>
+          <td style="width: 55%;">
+            <div style="background: #2a2a2a; border-radius: 4px; height: 10px; width: 100%;">
+              <div style="background: #1db954; border-radius: 4px; height: 10px; width: {{ item.percent }}%;"></div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid">
+  <a class="card" href="/segment/analytics/avg-valence">
+    <h3>Поиск valence</h3>
+    <p class="muted">Средний valence/обновление valence трека.</p>
+  </a>
+  <a class="card" href="/louvain/similar_tracks">
+    <h3>Поиск схожих треков</h3>
+    <p class="muted">Сообщества похожих треков по аудио-признакам.</p>
+  </a>
+  <a class="card" href="/jaccard/">
+    <h3>Поиск по названию</h3>
+    <p class="muted">Поиск похожих названий «альбом — трек».</p>
+  </a>
+  <a class="card" href="/iqr/">
+    <h3>Поиск аномальных треков</h3>
+    <p class="muted">Квартили и выбросы по любому числовому признаку.</p>
+  </a>
+  <a class="card" href="/playlist/">
+    <h3>Плейлист по времени</h3>
+    <p class="muted">Плейлист заданной длительности из самых популярных треков.</p>
+  </a>
+  <a class="card" href="/hashmap/search">
+    <h3>Общий поиск</h3>
+    <p class="muted">Поиск по названию, топ жанра, треки исполнителя.</p>
+  </a>
+   <a class="card" href="/binary-search/">
+    <h3>Поиск пороговых значений</h3>
+    <p class="muted">Поиск пороговых значений темпа, длительности и популярности.</p>
+  </a>
+</div>
+
+<hr style="border: none; border-top: 1px solid #333; margin: 28px 0;">
+
+<h2>О датасете Spotify (<code>train.csv</code>)</h2>
+<p class="muted">
+  В базе <strong>{{ preview.total_rows }}</strong> треков и 21 исходный признак (аудио-характеристики, жанр, длительность и популярность). Ниже показаны первые 10 записей:
+</p>
+
+<div style="overflow-x: auto;">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Track ID</th>
+        <th>Исполнители</th>
+        <th>Название трека</th>
+        <th>Жанр</th>
+        <th>Popularity</th>
+        <th>Duration (ms)</th>
+        <th>Danceability</th>
+        <th>Energy</th>
+        <th>Valence</th>
+        <th>Tempo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in preview.rows %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><code>{{ row.track_id }}</code></td>
+        <td>{{ row.artists }}</td>
+        <td>{{ row.track_name }}</td>
+        <td>{{ row.track_genre }}</td>
+        <td>{{ row.popularity }}</td>
+        <td>{{ row.duration_ms }}</td>
+        <td>{{ "%.2f"|format(row.danceability) }}</td>
+        <td>{{ "%.2f"|format(row.energy) }}</td>
+        <td>{{ "%.2f"|format(row.valence) }}</td>
+        <td>{{ "%.1f"|format(row.tempo) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

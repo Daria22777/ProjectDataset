@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Треки исполнителя{% endblock %}
+{% block content %}
+<h1>Треки исполнителя</h1>
+<p>
+  <a href="/hashmap/search">По названию</a> ·
+  <a href="/hashmap/genre">Топ жанра</a> ·
+  <a href="/hashmap/artist">Треки исполнителя</a>
+</p>
+
+<form method="post" action="/hashmap/artist">
+  <label>Исполнитель
+    <input type="text" name="artist" value="{{ artist or '' }}" size="40" required>
+  </label>
+  <button type="submit">Найти</button>
+</form>
+
+{% if artist %}<p class="muted">Исполнитель: «{{ artist }}» (до 50 треков, по популярности)</p>{% endif %}
+{% include "_songs_table.html" %}
+{% endblock %}

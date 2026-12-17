@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Louvain{% endblock %}
+{% block content %}
+<h1>Похожие треки </h1>
+<p class="muted">
+  Несколько ближайших соседей по аудио-признакам внутри жанра.
+  Входят самые популярные треки датасета.
+</p>
+
+<form method="get" action="/louvain/similar_tracks">
+  <label>ID трека
+    <input type="text" name="track_id" value="{{ track_id }}" size="30" required>
+  </label>
+  <button type="submit">Найти</button>
+</form>
+
+{% if tracks %}
+<div class="card">
+  Сообщество №{{ tracks[0].community }}, треков в сообществе: {{ tracks[0].community_size }}
+</div>
+<table>
+  <thead>
+    <tr><th>#</th><th>Трек</th><th>Исполнители</th><th>Альбом</th><th>Жанр</th>
+        <th>Популярность</th><th>Сходство</th><th>ID</th></tr>
+  </thead>
+  <tbody>
+  {% for t in tracks %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ t.track_name }}</td>
+      <td>{{ t.artists | replace(";", ", ") }}</td>
+      <td>{{ t.album_name }}</td>
+      <td>{{ t.track_genre }}</td>
+      <td>{{ t.popularity }}</td>
+      <td>{{ t.similarity }}</td>
+      <td><a href="/louvain/similar_tracks?track_id={{ t.track_id }}"><code>{{ t.track_id }}</code></a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Поиск трека{% endblock %}
+{% block content %}
+<h1>Информация о треке</h1>
+<p>
+  <a href="/hashmap/search">По названию</a> ·
+  <a href="/hashmap/genre">Топ жанра</a> ·
+  <a href="/hashmap/artist">Треки исполнителя</a>
+</p>
+
+<form method="post" action="/hashmap/search">
+  <label>Название трека
+    <input type="text" name="track" value="{{ track or '' }}" size="40" required>
+  </label>
+  <button type="submit">Найти</button>
+</form>
+
+{% if track %}<p class="muted">Результаты для «{{ track }}»</p>{% endif %}
+{% include "_songs_table.html" %}
+{% endblock %}

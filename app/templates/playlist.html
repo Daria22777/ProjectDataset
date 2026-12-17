@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Плейлист{% endblock %}
+{% block content %}
+<h1>Плейлист по времени</h1>
+<p class="muted">По популярности извлекаются треки, которые помещаются в оставшееся время.</p>
+
+<form method="get" action="/playlist/">
+  <label>Длительность, мин
+    <input type="number" name="minutes" min="5" max="300" step="1" value="{{ minutes }}">
+  </label>
+  <label> Жанр
+    <select name="genre">
+      <option value="" {% if not selected_genre %}selected{% endif %}>Все жанры</option>
+      {% for g in genres %}
+        <option value="{{ g }}" {% if g == selected_genre %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Мин. энергичность
+    <input type="number" name="min_energy" min="0" max="1" step="0.05" value="{{ min_energy }}">
+  </label>
+  <button type="submit">Собрать</button>
+</form>
+
+<div class="card">
+  Треков: <b>{{ result.count }}</b> ·
+  Длительность: <b>{{ result.total_formatted }}</b> из {{ result.target_minutes }} мин
+  ({{ result.fill_percent }}%) ·
+  Средняя популярность: <b>{{ result.avg_popularity }}</b> ·
+  Кандидатов после фильтра: {{ result.candidates }}
+</div>
+
+{% if result.tracks %}
+<table>
+  <thead>
+    <tr><th>#</th><th>Трек</th><th>Исполнители</th><th>Жанр</th><th>Популярность</th><th>Энергичность</th><th>Длит.</th></tr>
+  </thead>
+  <tbody>
+  {% for t in result.tracks %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ t.track_name }}</td>
+      <td>{{ t.artists | replace(";", ", ") }}</td>
+      <td>{{ t.track_genre }}</td>
+      <td>{{ t.popularity }}</td>
+      <td>{{ "%.2f"|format(t.energy) }}</td>
+      <td>{{ t.duration_formatted }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card">Подходящих треков нет — ослабьте фильтры.</div>
+{% endif %}
+{% endblock %}

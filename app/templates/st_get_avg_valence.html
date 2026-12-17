@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Segment Tree{% endblock %}
+{% block content %}
+<h1>Средний valence по диапазону acousticness</h1>
+
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+
+<form method="get" action="/segment/analytics/avg-valence">
+  <label>Мин. acousticness
+    <input type="number" name="min_acousticness" step="0.001" min="0" max="1" value="{{ min }}" required>
+  </label>
+  <label>Макс. acousticness
+    <input type="number" name="max_acousticness" step="0.001" min="0" max="1" value="{{ max }}" required>
+  </label>
+  <button type="submit">Рассчитать</button>
+</form>
+
+{% if avg_valence is not none %}
+<div class="card">
+  Средний valence в диапазоне [{{ min }}; {{ max }}]: <b>{{ avg_valence }}</b>
+</div>
+{% endif %}
+
+<h2>Обновить valence трека</h2>
+<form method="post" action="/segment/tracks/valence/update">
+  <label>ID трека
+    <input type="text" name="track_id" required>
+  </label>
+  <label>Новый valence
+    <input type="number" name="new_value" step="0.001" min="0" max="1" required>
+  </label>
+  <button type="submit">Обновить</button>
+</form>
+
+<form method="post" action="/segment/cache/clear">
+  <span class="muted">Сброс перестроит дерево из CSV, все обновления будут потеряны.</span>
+  <button type="submit">Очистить кэш</button>
+</form>
+{% endblock %}

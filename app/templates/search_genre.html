@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Топ жанра{% endblock %}
+{% block content %}
+<h1>Самые популярные треки жанра</h1>
+<p>
+  <a href="/hashmap/search">По названию</a> ·
+  <a href="/hashmap/genre">Топ жанра</a> ·
+  <a href="/hashmap/artist">Треки исполнителя</a>
+</p>
+
+<form method="post" action="/hashmap/genre">
+  <label>Жанр (например, pop, rock, k-pop)
+    <input type="text" name="genre" value="{{ genre or '' }}" required>
+  </label>
+  <button type="submit">Показать топ-10</button>
+</form>
+
+{% if genre %}<p class="muted">Жанр: «{{ genre }}»</p>{% endif %}
+{% include "_songs_table.html" %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Jaccard{% endblock %}
+{% block content %}
+<h1>Похожие названия</h1>
+
+<form method="get" action="/jaccard/">
+  <label>Запрос
+    <input type="text" name="q" value="{{ query }}" list="names" size="60" required>
+  </label>
+  <datalist id="names">
+    {% for name in options %}<option value="{{ name }}">{% endfor %}
+  </datalist>
+  <button type="submit">Искать</button>
+</form>
+
+{% if query %}
+  {% if matches %}
+  <table>
+    <thead><tr><th>#</th><th>Альбом — трек</th><th>Jaccard</th><th>Популярность</th></tr></thead>
+    <tbody>
+    {% for m in matches %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ m.name }}</td>
+        <td>{{ m.score }}</td>
+        <td>{{ m.popularity }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="card">Совпадений не найдено.</div>
+  {% endif %}
+{% endif %}
+{% endblock %}

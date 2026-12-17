@@ -1,0 +1,29 @@
+{% if songs %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>Трек</th><th>Исполнители</th><th>Альбом</th><th>Жанр</th>
+      <th>Популярность</th><th>Длит.</th><th>Energy</th><th>Valence</th><th>Dance</th><th>ID</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for s in songs %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ s.track_name }}</td>
+      <td>{{ s.artists }}</td>
+      <td>{{ s.album_name }}</td>
+      <td>{{ s.track_genre }}</td>
+      <td>{{ s.popularity }}</td>
+      <td>{{ s.duration }}</td>
+      <td>{{ s.energy }}</td>
+      <td>{{ s.valence }}</td>
+      <td>{{ s.danceability }}</td>
+      <td><code>{{ s.track_id }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif songs is not none %}
+<div class="card">Ничего не найдено.</div>
+{% endif %}
