@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Spotify Analytics — Главная{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Аналитика треков Spotify</h1>
+    <p>Выберите модуль: каждый реализует отдельную структуру данных или алгоритм.</p>
+</section>
+
+<div class="pill-row">
+    {% for item in modules %}
+    <a class="pill-card" href="{{ item.url }}">
+        <span class="pill-card__tag">{{ item.tag }}</span>
+        <h2 class="pill-card__title">{{ item.title }}</h2>
+        <p class="pill-card__text">{{ item.description }}</p>
+        <span class="pill-card__link">Перейти →</span>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}
