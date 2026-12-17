@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}IQR{% endblock %}
+{% block content %}
+<h1>Необычные треки: что выбивается из нормы</h1>
+
+<form method="get" action="/iqr/">
+  <label>Признак
+    <select name="feature">
+      {% for f in features %}
+        <option value="{{ f }}" {% if f == feature %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Жанр
+    <select name="genre">
+      <option value="" {% if not selected_genre %}selected{% endif %}>Все жанры</option>
+      {% for g in genres %}
+        <option value="{{ g }}" {% if g == selected_genre %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>коэффициент
+    <input type="number" name="k" min="0.1" max="10" step="0.1" value="{{ k }}">
+  </label>
+  <button type="submit">Анализ</button>
+</form>
+
+{% if result %}
+<table>
+  <thead>
+    <tr><th>Количество треков</th><th>Min</th><th>Начало основной массы</th><th>Медиана</th><th>
+	Конец основной массы</th><th>Max</th>
+        <th>Разброс</th><th>Нижняя граница</th><th>Верхняя граница</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>{{ result.count }}</td><td>{{ result.min }}</td><td>{{ result.q1 }}</td>
+      <td>{{ result.median }}</td><td>{{ result.q3 }}</td><td>{{ result.max }}</td>
+      <td>{{ result.iqr }}</td><td>{{ result.lower }}</td><td>{{ result.upper }}</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="card">
+  Выбросов ниже: <b>{{ result.outliers_low }}</b> · выше: <b>{{ result.outliers_high }}</b>
+  <span class="muted">(показаны до 50 самых удалённых от медианы)</span>
+</div>
+
+{% if result.outliers %}
+<table>
+  <thead>
+    <tr><th>#</th><th>Трек</th><th>Исполнители</th><th>Жанр</th><th>Популярность</th>
+        <th>Длит.</th><th>{{ feature }}</th><th>Сторона</th></tr>
+  </thead>
+  <tbody>
+  {% for o in result.outliers %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ o.track_name }}</td>
+      <td>{{ o.artists | replace(";", ", ") }}</td>
+      <td>{{ o.track_genre }}</td>
+      <td>{{ o.popularity }}</td>
+      <td>{{ o.duration }}</td>
+      <td>{{ o.value }}</td>
+      <td>{{ o.side }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% else %}
+<div class="card">Нет данных для выбранных параметров.</div>
+{% endif %}
+{% endblock %}
