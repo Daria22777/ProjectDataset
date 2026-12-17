@@ -1,54 +1,20 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Поиск трека</title>
-   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+{% extends "base.html" %}
+{% block title %}Поиск трека{% endblock %}
+{% block content %}
+<h1>Информация о треке</h1>
+<p>
+  <a href="/hashmap/search">По названию</a> ·
+  <a href="/hashmap/genre">Топ жанра</a> ·
+  <a href="/hashmap/artist">Треки исполнителя</a>
+</p>
 
-</head>
-<body>
-    <h1>Поиск информации о треке</h1>
-    <p>Введите ID или название трека, чтобы узнать подробную информацию о нем:</p>
+<form method="post" action="/hashmap/search">
+  <label>Название трека
+    <input type="text" name="track" value="{{ track or '' }}" size="40" required>
+  </label>
+  <button type="submit">Найти</button>
+</form>
 
-    <form action="/hashmap/search" method="POST">
-        <input type="text" name="track" value="{{ track or '' }}" required>
-        <button type="submit">Найти трек</button>
-    </form>
-
-    {% if songs is string %}
-        <p class="error">{{ songs }}</p>
-    {% elif songs %}
-        {% for song in songs %}
-            <div class="song-card">
-                <h3>{{ song[4] }}</h3>
-                <p class="artist">{{ song[2] }}</p>
-                <table>
-                    <tr><th>ID</th><td>{{ song[1] }}</td></tr>
-                    <tr><th>Альбом</th><td>{{ song[3] }}</td></tr>
-                    <tr><th>Популярность</th><td>{{ song[5] }}</td></tr>
-                    <tr><th>Длительность (мс)</th><td>{{ song[6] }}</td></tr>
-                    <tr><th>Ненормативная лексика</th><td>{% if song[7] %}Да{% else %}Нет{% endif %}</td></tr>
-                    <tr><th>Танцевальность</th><td>{{ song[8] }}</td></tr>
-                    <tr><th>Энергичность</th><td>{{ song[9] }}</td></tr>
-                    <tr><th>Тональность</th><td>{{ song[10] }}</td></tr>
-                    <tr><th>Громкость</th><td>{{ song[11] }}</td></tr>
-                    <tr><th>Лад</th><td>{{ song[12] }}</td></tr>
-                    <tr><th>Речевость</th><td>{{ song[13] }}</td></tr>
-                    <tr><th>Акустичность</th><td>{{ song[14] }}</td></tr>
-                    <tr><th>Инструментальность</th><td>{{ song[15] }}</td></tr>
-                    <tr><th>Живость</th><td>{{ song[16] }}</td></tr>
-                    <tr><th>Валентность</th><td>{{ song[17] }}</td></tr>
-                    <tr><th>Темп</th><td>{{ song[18] }}</td></tr>
-                    <tr><th>Размер такта</th><td>{{ song[19] }}</td></tr>
-                    <tr><th>Жанр</th><td>{{ song[20] }}</td></tr>
-                </table>
-            </div>
-        {% endfor %}
-    {% elif track %}
-        <p class="error">Ничего не найдено по запросу «{{ track }}».</p>
-    {% endif %}
-
-    <br>
-    <a href="/home">← Назад</a>
-</body>
-</html>
+{% if track %}<p class="muted">Результаты для «{{ track }}»</p>{% endif %}
+{% include "_songs_table.html" %}
+{% endblock %}
