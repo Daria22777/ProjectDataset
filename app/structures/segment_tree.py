@@ -1,61 +1,107 @@
-from bisect import bisect_left, bisect_right
-
+import numpy as np
 import pandas as pd
 
 
+class SegmentTree:
+    def __init__(self, a: list[float | int]):
+        if not a:
+            raise ValueError("SegmentTree: пустой массив")
+
+        self.arr = a
+        self.n = len(self.arr)
+        self.tree = [0.0] * (4 * self.n)
+        self._build(1, 0, self.n - 1)
+
+    def _build(self, v: int, tl: int, tr: int) -> None:
+        if tl == tr:
+            self.tree[v] = self.arr[tr]
+        else:
+            tm = (tl + tr) // 2
+            self._build(2 * v, tl, tm)
+            self._build(2 * v + 1, tm + 1, tr)
+            self.tree[v] = self.tree[2 * v] + self.tree[2 * v + 1]
+
+    def query(self, l: int, r: int) -> float:
+        if not (0 <= l <= r < self.n):
+            raise ValueError("Ошибка. Границы определены неправильно.")
+        return self._query(1, 0, self.n - 1, l, r)
+
+    def _query(self, v: int, tl: int, tr: int, l: int, r: int) -> float:
+        if r < tl or l > tr:
+            return 0.0
+        if l <= tl and r >= tr:
+            return self.tree[v]
+
+        tm = (tl + tr) // 2
+        left_sum = self._query(2 * v, tl, tm, l, r)
+        right_sum = self._query(2 * v + 1, tm + 1, tr, l, r)
+        return left_sum + right_sum
+
+    def update(self, pos: int, value: float) -> None:
+        if not (0 <= pos <= self.n - 1):
+            raise ValueError("Ошибка. Границы определены неправильно.")
+        self._update(1, 0, self.n - 1, pos, value)
+
+    def _update(self, v: int, tl: int, tr: int, pos: int, value: float) -> None:
+        if tl == tr:
+            self.tree[v] = value
+            return
+
+        tm = (tl + tr) // 2
+        if pos <= tm:
+            self._update(2 * v, tl, tm, pos, value)
+        else:
+            self._update(2 * v + 1, tm + 1, tr, pos, value)
+        self.tree[v] = self.tree[2 * v] + self.tree[2 * v + 1]
+
+
 class ValenceSegmentTree:
-
     def __init__(self, df: pd.DataFrame):
-        data = (
-            df[["track_id", "acousticness", "valence"]]
-            .dropna()
-            .drop_duplicates("track_id")
-            .sort_values("acousticness", kind="mergesort")
-        )
-        self.keys: list[float] = data["acousticness"].astype(float).tolist()
-        self.ids: list[str] = data["track_id"].astype(str).tolist()
-        values = data["valence"].astype(float).tolist()
+        columns = {"track_id", "acousticness", "valence"}
+        missing = columns - set(df.columns)
+        if missing:
+            raise ValueError(f"В df нет колонок: {missing}")
 
-        self.n = len(values)
-        self.tree = [0.0] * (2 * self.n)
-        for i, v in enumerate(values):
-            self.tree[self.n + i] = v
-        for i in range(self.n - 1, 0, -1):
-            self.tree[i] = self.tree[2 * i] + self.tree[2 * i + 1]
+        clean_df = df[["track_id", "acousticness", "valence"]].dropna()
+        clean_df = clean_df.drop_duplicates("track_id")
+        self.df = clean_df.sort_values("acousticness").reset_index(drop=True)
 
-        self.position = {tid: i for i, tid in enumerate(self.ids)}
+        self.id: dict[str, int] = {}
+        for num, track in enumerate(self.df["track_id"]):
+            self.id[str(track)] = num
 
-    def _range_sum(self, left: int, right: int) -> float:
-        """Сумма на полуинтервале [left, right)."""
-        result = 0.0
-        left += self.n
-        right += self.n
-        while left < right:
-            if left & 1:
-                result += self.tree[left]
-                left += 1
-            if right & 1:
-                right -= 1
-                result += self.tree[right]
-            left >>= 1
-            right >>= 1
-        return result
+        self._acousticness = self.df["acousticness"].to_numpy()
+        valence_list = self.df["valence"].astype(float).tolist()
+        self.valence_sum = SegmentTree(valence_list)
 
-    def avg_valence(self, min_acousticness: float, max_acousticness: float) -> float | None:
-        left = bisect_left(self.keys, min_acousticness)
-        right = bisect_right(self.keys, max_acousticness)
-        if left >= right:
+    def _get_indexes(self, min_diap: float, max_diap: float) -> tuple[int, int] | None:
+        if min_diap > max_diap:
             return None
-        return self._range_sum(left, right) / (right - left)
 
-    def update_valence(self, track_id: str, new_value: float) -> bool:
-        idx = self.position.get(track_id.strip())
-        if idx is None:
+        left = int(np.searchsorted(self._acousticness, min_diap, side="left"))
+        right = int(np.searchsorted(self._acousticness, max_diap, side="right")) - 1
+
+        if left <= right:
+            return (left, right)
+        return None
+
+    def avg_valence(self, left: float, right: float) -> float | None:
+        indexes = self._get_indexes(left, right)
+        if indexes is None:
+            return None
+
+        l, r = indexes
+        total = float(self.valence_sum.query(l, r))
+        count = r - l + 1
+        return total / count
+
+    def update_valence(self, id_track: str, new_value: float) -> bool:
+        clean_id = str(id_track).strip()
+        pos = self.id.get(clean_id)
+        if pos is None:
             return False
-        i = idx + self.n
-        self.tree[i] = float(new_value)
-        i >>= 1
-        while i >= 1:
-            self.tree[i] = self.tree[2 * i] + self.tree[2 * i + 1]
-            i >>= 1
+
+        val = float(new_value)
+        self.valence_sum.update(pos, val)
+        self.df.at[pos, "valence"] = val
         return True

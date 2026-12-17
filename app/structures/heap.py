@@ -2,7 +2,6 @@ from app.structures.utils import format_duration
 
 
 class MaxHeap:
-    """Бинарная max-куча из пар (priority, item). Сравнивается только priority."""
 
     def __init__(self, entries=None):
         self._data = list(entries) if entries is not None else []
@@ -68,11 +67,7 @@ def build_playlist_by_time(
     genre: str | None = None,
     min_energy: float = 0.0,
 ) -> dict:
-    """
-    Жадно набирает плейлист заданной длительности:
-    из max-кучи по (popularity, energy) берутся самые популярные треки,
-    которые ещё помещаются в оставшееся время.
-    """
+
     target_ms = int(target_minutes * 60_000)
 
     candidates = [

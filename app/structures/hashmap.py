@@ -3,65 +3,130 @@ import pandas as pd
 from app.structures.utils import format_duration
 
 
-class HashMap:
+class MyHashMap:
     """Хеш-таблица с цепочками и динамическим расширением."""
 
-    def __init__(self, capacity: int = 16, load_factor: float = 0.75):
-        self._buckets: list[list[tuple]] = [[] for _ in range(capacity)]
-        self._size = 0
-        self._load_factor = load_factor
+    MAX_LOAD_FACTOR = 0.75
+
+    def __init__(self, capacity: int = 16):
+        self.capacity = capacity
+        self.buckets: list[list[tuple]] = []
+        for _ in range(self.capacity):
+            self.buckets.append([])
+        self.size = 0
 
     def _index(self, key) -> int:
-        return hash(key) % len(self._buckets)
+        """Вернуть номер bucket для key."""
+        return hash(key) % self.capacity
 
-    def put(self, key, value) -> None:
-        bucket = self._buckets[self._index(key)]
-        for i, (k, _) in enumerate(bucket):
-            if k == key:
-                bucket[i] = (key, value)
+    def load_factor(self) -> float:
+        """Вернуть текущий коэффициент заполнения."""
+        return self.size / self.capacity
+
+    def _resize(self) -> None:
+        self.capacity *= 2
+
+    def _rehash(self) -> None:
+        self._resize()
+        old_table = self.buckets
+        self.buckets = []
+        for _ in range(self.capacity):
+            self.buckets.append([])
+        self.size = 0
+
+        for bucket in old_table:
+            for key, value in bucket:
+                idx = self._index(key)
+                self.buckets[idx].append((key, value))
+                self.size += 1
+
+    def put(self, new_key, new_value) -> None:
+        bucket_idx = self._index(new_key)
+        bucket = self.buckets[bucket_idx]
+
+        for i in range(len(bucket)):
+            k, _ = bucket[i]
+            if k == new_key:
+                bucket[i] = (new_key, new_value)
                 return
-        bucket.append((key, value))
-        self._size += 1
-        if self._size > len(self._buckets) * self._load_factor:
-            self._resize()
+
+        if self.load_factor() >= MyHashMap.MAX_LOAD_FACTOR:
+            self._rehash()
+            bucket_idx = self._index(new_key)
+            bucket = self.buckets[bucket_idx]
+
+        bucket.append((new_key, new_value))
+        self.size += 1
 
     def get(self, key, default=None):
-        for k, v in self._buckets[self._index(key)]:
-            if k == key:
-                return v
+        hash_key = self._index(key)
+        bucket = self.buckets[hash_key]
+
+        for key_bucket, value in bucket:
+            if key == key_bucket:
+                return value
         return default
 
     def setdefault(self, key, default):
-        for k, v in self._buckets[self._index(key)]:
-            if k == key:
-                return v
+        hash_key = self._index(key)
+        bucket = self.buckets[hash_key]
+
+        for key_bucket, value in bucket:
+            if key == key_bucket:
+                return value
+
         self.put(key, default)
         return default
 
+    def contains(self, key) -> bool:
+        hash_key = self._index(key)
+        bucket = self.buckets[hash_key]
+
+        for key_b, _ in bucket:
+            if key == key_b:
+                return True
+        return False
+
     def __contains__(self, key) -> bool:
-        return any(k == key for k, _ in self._buckets[self._index(key)])
+        return self.contains(key)
+
+    def remove(self, key) -> bool:
+        hash_key = self._index(key)
+        bucket = self.buckets[hash_key]
+
+        for i in range(len(bucket)):
+            key_b, _ = bucket[i]
+            if key == key_b:
+                bucket.pop(i)
+                self.size -= 1
+                return True
+        return False
+
+    def items(self) -> list[tuple]:
+        result = []
+        for bucket in self.buckets:
+            for pair in bucket:
+                result.append(pair)
+        return result
+
+    def keys(self) -> list:
+        result = []
+        for bucket in self.buckets:
+            for key_b, _ in bucket:
+                result.append(key_b)
+        return result
 
     def __len__(self) -> int:
-        return self._size
+        return self.size
 
-    def items(self):
-        for bucket in self._buckets:
-            yield from bucket
 
-    def keys(self):
-        for k, _ in self.items():
-            yield k
-
-    def _resize(self) -> None:
-        old = list(self.items())
-        self._buckets = [[] for _ in range(len(self._buckets) * 2)]
-        self._size = 0
-        for k, v in old:
-            self.put(k, v)
+# Псевдоним для совместимости с импортами в проекте
+HashMap = MyHashMap
 
 
 def _norm(text) -> str:
-    return " ".join(str(text).lower().split())
+    words = str(text).lower().split()
+    return " ".join(words)
 
 
 class SongDatabase:
@@ -74,23 +139,35 @@ class SongDatabase:
         data = df[self.COLUMNS].dropna(subset=["track_id", "track_name", "artists", "track_genre"])
         data = data.fillna({"album_name": ""})
 
-        self.by_name = HashMap()
-        self.by_genre = HashMap()
-        self.by_artist = HashMap()
-        seen_ids = HashMap()
+        self.by_id = MyHashMap()
+        self.by_name = MyHashMap()
+        self.by_genre = MyHashMap()
+        self.by_artist = MyHashMap()
 
-        for rec in data.to_dict("records"):
+        records = data.to_dict("records")
+        for rec in records:
             song = self._to_song(rec)
-            self.by_genre.setdefault(_norm(song["track_genre"]), []).append(song)
+            track_id = song["track_id"]
 
-            if song["track_id"] in seen_ids:
+            genre_key = _norm(song["track_genre"])
+            genre_list = self.by_genre.setdefault(genre_key, [])
+            genre_list.append(song)
+
+            if self.by_id.contains(track_id):
                 continue
-            seen_ids.put(song["track_id"], True)
+            self.by_id.put(track_id, song)
 
-            self.by_name.setdefault(_norm(song["track_name"]), []).append(song)
-            for artist in str(song["artists"]).split(";"):
-                if artist.strip():
-                    self.by_artist.setdefault(_norm(artist), []).append(song)
+            name_key = _norm(song["track_name"])
+            name_list = self.by_name.setdefault(name_key, [])
+            name_list.append(song)
+
+            raw_artists = str(song["artists"]).split(";")
+            for artist in raw_artists:
+                clean_artist = artist.strip()
+                if clean_artist:
+                    artist_key = _norm(clean_artist)
+                    artist_list = self.by_artist.setdefault(artist_key, [])
+                    artist_list.append(song)
 
         for table in (self.by_name, self.by_genre, self.by_artist):
             for _, songs in table.items():
@@ -113,11 +190,27 @@ class SongDatabase:
         }
 
     def search_info_about_song(self, track: str) -> list[dict]:
-        return list(self.by_name.get(_norm(track), []))
+        raw_query = track.strip()
+        by_track_id = self.by_id.get(raw_query)
+        if by_track_id is not None:
+            return [by_track_id]
+
+        key = _norm(track)
+        songs = self.by_name.get(key)
+        if songs is None:
+            return []
+        return list(songs)
 
     def most_popular_track_in_genre(self, genre: str, top_n: int = 10) -> list[dict]:
-        return list(self.by_genre.get(_norm(genre), [])[:top_n])
+        key = _norm(genre)
+        songs = self.by_genre.get(key)
+        if songs is None:
+            return []
+        return list(songs[:top_n])
 
     def artists_tracks(self, artist: str) -> list[dict] | None:
-        songs = self.by_artist.get(_norm(artist))
-        return list(songs) if songs is not None else None
+        key = _norm(artist)
+        songs = self.by_artist.get(key)
+        if songs is None:
+            return None
+        return list(songs)
