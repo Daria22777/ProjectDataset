@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Binary Search — Поиск порогов Spotify{% endblock %}
+
+{% block content %}
+<h1>Поиск пороговых значений</h1>
+<p class="muted">Поиск точных пороговых значений по датасету Spotify без полной сортировки.</p>
+
+<form method="get" action="/binary-search/">
+  <label>
+    Жанр:
+    <select name="genre">
+      {% for g in genres %}
+        <option value="{{ g }}" {% if g == genre %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>
+    Охват по темпу (0–1):
+    <input type="number" name="tempo_prob" value="{{ tempo_prob }}" step="0.05" min="0.5" max="0.99">
+  </label>
+
+  <label>
+    Доля коротких треков (0–1):
+    <input type="number" name="short_share" value="{{ short_share }}" step="0.05" min="0.05" max="0.95">
+  </label>
+
+  <label>
+    Доля топ-хитов жанра (0–1):
+    <input type="number" name="top_share" value="{{ top_share }}" step="0.01" min="0.01" max="0.50">
+  </label>
+
+  <button type="submit">Найти пороги</button>
+</form>
+
+<div class="grid">
+  <div class="card">
+    <span class="muted">Задача 1 • Порог темпа ({{ genre }})</span>
+    <h3>До {{ task1.result }} BPM</h3>
+    <p class="muted">
+      В этот предел укладываются <strong>{{ task1.actual_prob }}%</strong> треков жанра (всего треков: {{ task1.count }}).
+    </p>
+  </div>
+
+  <div class="card">
+    <span class="muted">Задача 2 • Короткие треки (весь каталог)</span>
+    <h3>До {{ task2.result }} сек</h3>
+    <p class="muted">
+      Короче этого порога ровно <strong>{{ task2.actual_share }}%</strong> треков в базе (диапазон: {{ task2.min_d }}–{{ task2.max_d }} сек).
+    </p>
+  </div>
+
+  <div class="card">
+    <span class="muted">Задача 3 • Вход в элиту ({{ genre }})</span>
+    <h3>От {{ task3.result }} popularity</h3>
+    <p class="muted">
+      Этот балл и выше имеют только <strong>{{ task3.actual_share }}%</strong> самых популярных треков в жанре.
+    </p>
+  </div>
+</div>
+{% endblock %}
